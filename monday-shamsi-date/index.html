@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>مهلت انجام شمسی</title>
+  <script src="https://cdn.jsdelivr.net/npm/monday-sdk-js/dist/main.js"></script>
+  <style>
+    :root{font-family:Tahoma,"Segoe UI",sans-serif;color:#323338;background:#fff}
+    *{box-sizing:border-box} body{margin:0;padding:16px;min-width:300px}
+    .card{max-width:440px;margin:auto;border:1px solid #d0d4e4;border-radius:12px;padding:16px;box-shadow:0 2px 8px #0000000d}
+    h1{font-size:18px;margin:0 0 6px}.sub{font-size:12px;color:#676879;margin-bottom:14px}
+    .current{background:#f6f7fb;border-radius:8px;padding:10px 12px;margin-bottom:12px;display:flex;justify-content:space-between;gap:12px}
+    .current strong{direction:ltr}.nav{display:grid;grid-template-columns:36px 1fr 36px;align-items:center;margin-bottom:8px}
+    button{font:inherit}.icon{border:0;background:#f6f7fb;border-radius:8px;height:34px;cursor:pointer}.icon:hover{background:#e6e9ef}
+    .month{text-align:center;font-weight:700}.week,.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.week{font-size:12px;color:#676879;text-align:center;margin:8px 0}
+    .day{border:0;background:#fff;border-radius:8px;min-height:38px;cursor:pointer}.day:hover{background:#e5f4ff}.day.muted{color:#b0b3bd}.day.selected{background:#0073ea;color:white}.day.today{outline:1px solid #0073ea}
+    .entry{display:flex;gap:8px;margin-top:14px}.entry input{flex:1;border:1px solid #c3c6d4;border-radius:8px;padding:9px 10px;text-align:center;direction:ltr;font:inherit}.entry input:focus{outline:2px solid #cce5ff;border-color:#0073ea}
+    .actions{display:flex;gap:8px;margin-top:12px}.primary,.secondary,.danger{flex:1;border:0;border-radius:8px;padding:9px 12px;cursor:pointer}.primary{background:#0073ea;color:#fff}.primary:disabled{opacity:.5;cursor:not-allowed}.secondary{background:#f0f1f3}.danger{background:#fff0f2;color:#c62848}
+    .msg{font-size:12px;min-height:18px;margin-top:8px}.error{color:#c62848}.ok{color:#00854d}.loading{opacity:.55;pointer-events:none}
+  </style>
+</head>
+<body>
+  <main class="card" id="app">
+    <h1>مهلت انجام شمسی</h1>
+    <div class="sub">انتخاب تاریخ جلالی؛ مقدار واقعی در Date Column خود Monday ذخیره می‌شود.</div>
+    <div class="current"><span>مقدار فعلی</span><strong id="current">—</strong></div>
+    <div class="nav">
+      <button class="icon" id="next" aria-label="ماه بعد">‹</button>
+      <div class="month" id="monthTitle"></div>
+      <button class="icon" id="prev" aria-label="ماه قبل">›</button>
+    </div>
+    <div class="week" id="week"></div>
+    <div class="grid" id="grid"></div>
+    <div class="entry"><input id="manual" inputmode="numeric" aria-label="تاریخ شمسی" placeholder="۱۴۰۵/۰۶/۳۱" /></div>
+    <div class="actions"><button class="primary" id="save">ثبت مهلت</button><button class="secondary" id="today">امروز</button><button class="danger" id="clear">پاک کردن</button></div>
+    <div class="msg" id="msg" role="status"></div>
+  </main>
+  <script type="module">
+const breaks = [-61, 9, 38, 199, 426, 686, 756, 818, 1111, 1181, 1210, 1635, 2060, 2097, 2192, 2262, 2324, 2394, 2456, 3178];
+const div = (a, b) => Math.trunc(a / b);
+const mod = (a, b) => a - Math.trunc(a / b) * b;
+function jalCal(jy, withoutLeap = false) { const bl=breaks.length, gy=jy+621; let leapJ=-14,jp=breaks[0],jm,jump=0; if(jy<jp||jy>=breaks[bl-1]) throw new RangeError(`Invalid Jalali year ${jy}`); for(let i=1;i<bl;i++){jm=breaks[i];jump=jm-jp;if(jy<jm)break;leapJ+=div(jump,33)*8+div(mod(jump,33),4);jp=jm} let n=jy-jp;leapJ+=div(n,33)*8+div(mod(n,33)+3,4);if(mod(jump,33)===4&&jump-n===4)leapJ+=1;const leapG=div(gy,4)-div((div(gy,100)+1)*3,4)-150,march=20+leapJ-leapG;if(withoutLeap)return{gy,march};if(jump-n<6)n=n-jump+div(jump+4,33)*33;let leap=mod(mod(n+1,33)-1,4);if(leap===-1)leap=4;return{leap,gy,march}}
+function g2d(gy,gm,gd){let d=div((gy+div(gm-8,6)+100100)*1461,4)+div(153*mod(gm+9,12)+2,5)+gd-34840408;return d-div(div(gy+100100+div(gm-8,6),100)*3,4)+752}
+function d2g(jdn){let j=4*jdn+139361631;j=j+div(div(4*jdn+183187720,146097)*3,4)*4-3908;const i=div(mod(j,1461),4)*5+308,gd=div(mod(i,153),5)+1,gm=mod(div(i,153),12)+1,gy=div(j,1461)-100100+div(8-gm,6);return{gy,gm,gd}}
+function j2d(jy,jm,jd){const r=jalCal(jy,true);return g2d(r.gy,3,r.march)+(jm-1)*31-div(jm,7)*(jm-7)+jd-1}
+function d2j(jdn){const g=d2g(jdn);let jy=g.gy-621;const r=jalCal(jy,false),jdn1f=g2d(g.gy,3,r.march);let k=jdn-jdn1f,jm,jd;if(k>=0){if(k<=185){jm=1+div(k,31);jd=mod(k,31)+1;return{jy,jm,jd}}k-=186}else{jy-=1;k+=179;if(r.leap===1)k+=1}jm=7+div(k,30);jd=mod(k,30)+1;return{jy,jm,jd}}
+function isLeapJalaliYear(jy){return jalCal(jy).leap===0}
+function jalaliMonthLength(jy,jm){if(!Number.isInteger(jy)||!Number.isInteger(jm)||jm<1||jm>12)return 0;if(jm<=6)return 31;if(jm<=11)return 30;return isLeapJalaliYear(jy)?30:29}
+function isValidJalaliDate(jy,jm,jd){if(![jy,jm,jd].every(Number.isInteger))return false;if(jy<breaks[0]||jy>=breaks.at(-1))return false;const ml=jalaliMonthLength(jy,jm);return ml>0&&jd>=1&&jd<=ml}
+function toGregorian(jy,jm,jd){if(!isValidJalaliDate(jy,jm,jd))throw new RangeError(`Invalid Jalali date ${jy}/${jm}/${jd}`);return d2g(j2d(jy,jm,jd))}
+function toJalali(gy,gm,gd){if(![gy,gm,gd].every(Number.isInteger))throw new TypeError('Gregorian date parts must be integers');const d=new Date(Date.UTC(gy,gm-1,gd));if(d.getUTCFullYear()!==gy||d.getUTCMonth()!==gm-1||d.getUTCDate()!==gd)throw new RangeError(`Invalid Gregorian date ${gy}/${gm}/${gd}`);return d2j(g2d(gy,gm,gd))}
+function normalizeDigits(value){return String(value).replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))}
+function toPersianDigits(value){return String(value).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[Number(d)])}
+function formatJalali({jy,jm,jd},{persianDigits=true}={}){const s=`${String(jy).padStart(4,'0')}/${String(jm).padStart(2,'0')}/${String(jd).padStart(2,'0')}`;return persianDigits?toPersianDigits(s):s}
+function parseJalali(input){const normalized=normalizeDigits(input).trim().replace(/[-.]/g,'/'),match=normalized.match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/);if(!match)throw new RangeError('فرمت تاریخ باید YYYY/MM/DD باشد');const[,y,m,d]=match,parts={jy:Number(y),jm:Number(m),jd:Number(d)};if(!isValidJalaliDate(parts.jy,parts.jm,parts.jd))throw new RangeError('تاریخ شمسی معتبر نیست');return parts}
+const MONTH_NAMES=['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'],WEEKDAY_NAMES=['ش','ی','د','س','چ','پ','ج'];
+function shiftJalaliMonth(jy,jm,delta){const absolute=jy*12+(jm-1)+delta;return{jy:Math.floor(absolute/12),jm:((absolute%12)+12)%12+1}}
+function buildMonthGrid(jy,jm){const firstG=toGregorian(jy,jm,1),firstDow=(new Date(Date.UTC(firstG.gy,firstG.gm-1,firstG.gd)).getUTCDay()+1)%7,currentLen=jalaliMonthLength(jy,jm),prev=shiftJalaliMonth(jy,jm,-1),prevLen=jalaliMonthLength(prev.jy,prev.jm),next=shiftJalaliMonth(jy,jm,1),cells=[];for(let i=firstDow-1;i>=0;i--)cells.push({jy:prev.jy,jm:prev.jm,jd:prevLen-i,inMonth:false});for(let jd=1;jd<=currentLen;jd++)cells.push({jy,jm,jd,inMonth:true});let nextDay=1;while(cells.length<42)cells.push({jy:next.jy,jm:next.jm,jd:nextDay++,inMonth:false});return cells}
+function jalaliToday(now=new Date()){return toJalali(now.getFullYear(),now.getMonth()+1,now.getDate())}
+async function loadDueDate(monday,itemId,columnId){const query=`query ($itemIds: [ID!], $columnIds: [String!]) { items(ids: $itemIds) { column_values(ids: $columnIds) { id value text } } }`,response=await monday.api(query,{variables:{itemIds:[String(itemId)],columnIds:[columnId]}}),cv=response?.data?.items?.[0]?.column_values?.[0];if(!cv)return null;if(cv.value){try{const parsed=JSON.parse(cv.value);if(parsed?.date)return parsed.date}catch{}}return cv.text||null}
+async function saveDueDate(monday,boardId,itemId,columnId,isoDate){const mutation=`mutation ($boardId: ID!, $itemId: ID!, $columnId: String!, $value: JSON!) { change_column_value(board_id: $boardId, item_id: $itemId, column_id: $columnId, value: $value) { id } }`,value=JSON.stringify(isoDate?{date:isoDate}:{}),response=await monday.api(mutation,{variables:{boardId:String(boardId),itemId:String(itemId),columnId,value}});if(response?.errors?.length)throw new Error(response.errors.map(e=>e.message).join('; '));return response?.data?.change_column_value?.id??null}
+const DUE_COLUMN_ID='date_mm6b3171',TARGET_BOARD_ID='5102455949',$=id=>document.getElementById(id),root=$('app'),msg=$('msg');let monday=window.mondaySdk?window.mondaySdk():null,context=null,selected=null,view=jalaliToday();
+function isoFromGregorian({gy,gm,gd}){return`${String(gy).padStart(4,'0')}-${String(gm).padStart(2,'0')}-${String(gd).padStart(2,'0')}`}
+function setMessage(text,type=''){msg.textContent=text;msg.className=`msg ${type}`} function setLoading(v){root.classList.toggle('loading',v)} function same(a,b){return a&&b&&a.jy===b.jy&&a.jm===b.jm&&a.jd===b.jd}
+function render(){$('monthTitle').textContent=`${MONTH_NAMES[view.jm-1]} ${toPersianDigits(view.jy)}`;$('week').innerHTML=WEEKDAY_NAMES.map(x=>`<span>${x}</span>`).join('');const today=jalaliToday();$('grid').innerHTML='';for(const cell of buildMonthGrid(view.jy,view.jm)){const b=document.createElement('button');b.type='button';b.className=`day${cell.inMonth?'':' muted'}${same(cell,selected)?' selected':''}${same(cell,today)?' today':''}`;b.textContent=toPersianDigits(cell.jd);b.title=formatJalali(cell);b.addEventListener('click',()=>{selected={jy:cell.jy,jm:cell.jm,jd:cell.jd};view={jy:cell.jy,jm:cell.jm};$('manual').value=formatJalali(selected);render()});$('grid').appendChild(b)}}
+function setSelected(j){selected=j;view={jy:j.jy,jm:j.jm};$('manual').value=formatJalali(j);render()}
+async function initialize(){render();if(!monday){setMessage('این صفحه باید داخل Monday اجرا شود.','error');return}try{setLoading(true);const res=await monday.get('context');context=res.data;const boardId=String(context.boardId??''),itemId=String(context.itemId??context.pulseId??'');if(!itemId)throw new Error('شناسه آیتم از Monday دریافت نشد.');if(boardId&&boardId!==TARGET_BOARD_ID)throw new Error('این نسخه برای برد Kheraddaar تنظیم شده است.');const iso=await loadDueDate(monday,itemId,DUE_COLUMN_ID);if(iso){const[gy,gm,gd]=iso.split('-').map(Number),j=toJalali(gy,gm,gd);setSelected(j);$('current').textContent=formatJalali(j)}else $('current').textContent='تعیین نشده';setMessage('آماده','ok')}catch(e){setMessage(e.message||String(e),'error')}finally{setLoading(false)}}
+$('prev').addEventListener('click',()=>{view=shiftJalaliMonth(view.jy,view.jm,-1);render()});$('next').addEventListener('click',()=>{view=shiftJalaliMonth(view.jy,view.jm,1);render()});$('today').addEventListener('click',()=>setSelected(jalaliToday()));$('manual').addEventListener('change',()=>{try{setSelected(parseJalali($('manual').value));setMessage('تاریخ معتبر است.','ok')}catch(e){setMessage(e.message,'error')}});$('save').addEventListener('click',async()=>{try{const j=parseJalali($('manual').value);selected=j;const g=toGregorian(j.jy,j.jm,j.jd),iso=isoFromGregorian(g),itemId=String(context?.itemId??context?.pulseId??'');if(!context||!itemId)throw new Error('Context آیتم در دسترس نیست.');setLoading(true);await saveDueDate(monday,TARGET_BOARD_ID,itemId,DUE_COLUMN_ID,iso);$('current').textContent=formatJalali(j);setMessage(`ذخیره شد (${iso})`,'ok');render()}catch(e){setMessage(e.message||String(e),'error')}finally{setLoading(false)}});$('clear').addEventListener('click',async()=>{try{const itemId=String(context?.itemId??context?.pulseId??'');if(!context||!itemId)throw new Error('Context آیتم در دسترس نیست.');setLoading(true);await saveDueDate(monday,TARGET_BOARD_ID,itemId,DUE_COLUMN_ID,null);selected=null;$('manual').value='';$('current').textContent='تعیین نشده';setMessage('مهلت پاک شد.','ok');render()}catch(e){setMessage(e.message||String(e),'error')}finally{setLoading(false)}});initialize();
+</script>
+</body>
+</html>
